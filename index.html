@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Levo & Doruk Edition</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            margin: 0; padding: 0; background: #050515; color: white; 
+            text-align: center; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            width: 100vw; height: 100vh; position: fixed;
+        }
+
+        /* Katmanlar */
+        #menu, #game { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: none; z-index: 10; }
+        canvas { background: #000; display: block; width: 100%; height: 100%; touch-action: none; }
+
+        .header { margin-top: 25px; position: relative; z-index: 50; }
+        .game-title { 
+            color: #7B61FF; margin: 0; font-size: 34px; 
+            text-shadow: 0 0 15px #7B61FF, 2px 2px #000; 
+            font-weight: 900; letter-spacing: 2px;
+        }
+        .gold-display { 
+            background: linear-gradient(45deg, #FFD700, #FFA500); color: #000; 
+            padding: 10px 25px; border-radius: 50px; display: inline-block; 
+            font-weight: bold; font-size: 22px; border: 2px solid #fff; margin-top: 10px;
+        }
+
+        /* Kartlar */
+        .card-container { 
+            display: flex; justify-content: center; gap: 8px; 
+            padding: 10px; margin-top: 15px; position: relative; z-index: 50;
+        }
+        .card { 
+            width: 115px; background: rgba(50, 50, 150, 0.85); 
+            border-radius: 15px; padding: 12px; border: 2px solid #7B61FF;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .card h3 { font-size: 11px; margin: 0 0 8px 0; color: #00fbff; text-transform: uppercase; }
+        .card button { 
+            width: 100%; padding: 12px; border-radius: 10px; border: none; 
+            font-weight: bold; cursor: pointer; font-size: 10px; transition: 0.2s;
+        }
+        .card button:active { transform: scale(0.9); }
+
+        /* Skin Paneli */
+        #skinPanel { 
+            position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%); 
+            background: rgba(5,5,20,0.98); width: 92%; padding: 20px; 
+            border-radius: 25px; border: 3px solid #FFD700; display: none; z-index: 100;
+        }
+        .skin-grid { 
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; 
+            max-height: 220px; overflow-y: auto; padding: 5px;
+        }
+        .skin-opt { width: 48px; height: 48px; border-radius: 50%; border: 2px solid white; margin: auto; cursor: pointer; }
+        
+        /* Ana Butonlar */
+        #skinShopBtn { 
+            position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); 
+            background: #FFD700; color: #000; border: none; padding: 15px 40px; 
+            border-radius: 40px; font-weight: 900; z-index: 60; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+        #riskBtn { 
+            position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); 
+            background: #ff4757; color: #fff; border: 2px solid white; 
+            padding: 15px 40px; border-radius: 40px; font-weight: 900; z-index: 60; cursor: pointer;
+        }
+
+        #gameUI { position: absolute; top: 15px; width: 100%; display: flex; justify-content: space-around; pointer-events: none; z-index: 50; }
+        #overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.92); display: none; flex-direction: column; 
+            align-items: center; justify-content: center; z-index: 200; 
+        }
+
+        /* Özel Skinler */
+        .neon-skin { box-shadow: 0 0 15px #00fbff; background: #00fbff; }
+        .gold-skin { background: radial-gradient(circle, #fff, #ffd700); }
+        .dark-skin { background: #222; border-color: #555; }
+        .lava-skin { background: #ff4500; border: 2px solid #000; }
+        .rainbow-stripes-opt { background: linear-gradient(45deg, #ff0000, #ffff00, #0000ff); }
+    </style>
+</head>
+<body>
+
+    <div id="menu" style="display: block;">
+        <div class="header">
+            <h1 class="game-title">LEVO & DORUK</h1>
+            <div class="gold-display">KASA: <span id="totalMoney">0</span> 🪙</div>
+        </div>
+        
+        <div class="card-container">
+            <div class="card">
+                <h3>SAVAŞ</h3>
+                <button onclick="startLevel()" style="background:#fff; color:#000;">BAŞLAT</button>
+            </div>
+            <div class="card">
+                <h3>HIZ (LVL <span id="fireLvl">1</span>)</h3>
+                <button onclick="upgradeSpeed()" id="buyP" style="background:#0f0;"><span id="speedPrice">100</span> 🪙</button>
+            </div>
+            <div class="card">
+                <h3>KALKAN</h3>
+                <button onclick="buyShield()" id="buyS" style="background:#3498db; color:#fff;">50 🪙 AL</button>
+            </div>
+        </div>
+
+        <div id="skinPanel">
+            <h3 style="color:#FFD700; margin: 0 0 15px 0;">ÖZEL MARKET</h3>
+            <div class="skin-grid" id="skinGrid"></div>
+            <button onclick="toggleShop()" style="margin-top:15px; background:#ff4757; color:white; border:none; padding:10px 25px; border-radius:12px; font-weight:bold;">KAPAT</button>
+        </div>
+
+        <button id="skinShopBtn" onclick="toggleShop()">RENK DEĞİŞTİR 🎨</button>
+        <button id="riskBtn" onclick="gamble()">ŞANSINI DENE 🎰</button>
+    </div>
+
+    <div id="game">
+        <div id="gameUI">
+            <div style="color: #0f0; font-size: 22px; font-weight: 900;">🪙 <span id="currentEarn">0</span></div>
+            <div style="color: #ff4757; font-size: 22px; font-weight: 900;">BOSS: <span id="bossHP">--</span></div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="overlay">
+            <h1 id="statusText" style="font-size: 48px; text-shadow: 0 0 20px red;">SONUÇ</h1>
+            <h2 id="rewardText" style="color: #FFD700; font-size: 32px;">+0 🪙</h2>
+            <button onclick="backToMenu()" style="background:#2ecc71; color:white; border:none; padding:18px 50px; border-radius:50px; font-size:22px; font-weight:bold; margin-top:30px; box-shadow: 0 5px 15px rgba(0,0,0,0.4);">LOBİYE DÖN</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        let totalMoney = parseInt(localStorage.getItem('levo_total_money')) || 0;
+        let ownedSkins = JSON.parse(localStorage.getItem('levo_owned_skins')) || ["#A569BD"];
+        let playerColor = localStorage.getItem('levo_current_color') || "#A569BD";
+        let fireRateLevel = parseInt(localStorage.getItem('levo_fire_lvl')) || 1;
+
+        const skins = [
+            { id: "#A569BD", price: 0, type: "color" },
+            { id: "#2ECC71", price: 50, type: "color" },
+            { id: "#E74C3C", price: 50, type: "color" },
+            { id: "#3498DB", price: 100, type: "color" },
+            { id: "#F1C40F", price: 100, type: "color" },
+            { id: "#FFFFFF", price: 200, type: "color" },
+            { id: "neon", price: 300, type: "special", class: "neon-skin" },
+            { id: "dark", price: 350, type: "special", class: "dark-skin" },
+            { id: "gold", price: 600, type: "special", class: "gold-skin" },
+            { id: "lava", price: 750, type: "special", class: "lava-skin" },
+            { id: "rainbow", price: 1000, type: "pattern" }
+        ];
+
+        function save() {
+            localStorage.setItem('levo_total_money', totalMoney);
+            localStorage.setItem('levo_owned_skins', JSON.stringify(ownedSkins));
+            localStorage.setItem('levo_current_color', playerColor);
+            localStorage.setItem('levo_fire_lvl', fireRateLevel);
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('totalMoney').innerText = totalMoney;
+            document.getElementById('fireLvl').innerText = fireRateLevel;
+            document.getElementById('speedPrice').innerText = fireRateLevel * 100;
+        }
+        updateUI();
+
+        // --- BUTTONS ---
+        function upgradeSpeed() {
+            let price = fireRateLevel * 100;
+            if(totalMoney >= price) { totalMoney -= price; fireRateLevel++; save(); } 
+            else alert("Daha fazla coin lazım!");
+        }
+
+        function buyShield() {
+            if(totalMoney >= 50) { totalMoney -= 50; hasShield = true; document.getElementById('buyS').innerText = "AKTİF"; save(); }
+            else alert("Coin yetersiz!");
+        }
+
+        function gamble() {
+            if(totalMoney < 50) return alert("Kumara girmek için 50 🪙 lazım!");
+            totalMoney -= 50;
+            let r = Math.random() * 100;
+            let k = 0, m = "💀 Kaybettin! Şanssız günün...";
+            if(r < 0.8) { k=3000; m="🏆 JACKPOT!!! 3000 🪙 KAZANDIN!"; }
+            else if(r < 5) { k=500; m="💰 OOO! 500 🪙 Geldi!"; }
+            else if(r < 18) { k=150; m="💵 150 🪙 Kazandın!"; }
+            else if(r < 50) { k=50; m="😅 Paran Geri Geldi (50)!"; }
+            totalMoney += k; save(); alert(m);
+        }
+
+        function toggleShop() {
+            const p = document.getElementById('skinPanel');
+            p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+            if(p.style.display === 'block') renderSkins();
+        }
+
+        function renderSkins() {
+            const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
+            skins.forEach(s => {
+                const owned = ownedSkins.includes(s.id);
+                const item = document.createElement('div');
+                let cl = s.class || '';
+                if(s.id === 'rainbow') cl = 'rainbow-stripes-opt';
+                let st = s.type === 'color' ? `background:${s.id};` : '';
+                item.innerHTML = `<div class="skin-opt ${cl}" style="${st} border:${playerColor===s.id?'4px solid gold':'2px solid white'}" onclick="buySkin('${s.id}', ${s.price})"></div><div style="font-size:9px; margin-top:3px">${owned?'VAR':s.price}</div>`;
+                grid.appendChild(item);
+            });
+        }
+
+        function buySkin(id, p) {
+            if(ownedSkins.includes(id)) { playerColor = id; save(); renderSkins(); }
+            else if(totalMoney >= p) { totalMoney -= p; ownedSkins.push(id); playerColor = id; save(); renderSkins(); }
+            else alert("Coin yetersiz!");
+        }
+
+        // --- GAME ENGINE ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let gameActive = false, currentMatchMoney = 0, kills = 0, hasShield = false, isBossTime = false;
+        let p = { x: 0, y: 0, r: 25 }, bullets = [], enemies = [], boss = null;
+        let shootTimer, spawnTimer, rainbowOffset = 0;
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+
+        function startLevel() {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('game').style.display = 'block';
+            gameActive = true; bullets = []; enemies = []; kills = 0; currentMatchMoney = 0; isBossTime = false; boss = null;
+            p.x = canvas.width/2; p.y = canvas.height - 100;
+            
+            let diff = 1 + (fireRateLevel * 0.05);
+            let delay = Math.max(50, 380 - (fireRateLevel * 25));
+            
+            shootTimer = setInterval(() => { if(gameActive) bullets.push({x: p.x, y: p.y-35, vy:-16}); }, delay);
+            spawnTimer = setInterval(() => { if(gameActive && !isBossTime) enemies.push({x: Math.random()*(canvas.width-40)+20, y:-30, s: 3.2 * diff}); }, 380/diff);
+            loop();
+        }
+
+        function loop() {
+            if(!gameActive) return;
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            
+            bullets.forEach((b, i) => { 
+                b.y += b.vy; 
+                ctx.fillStyle="#00fbff"; 
+                ctx.fillRect(b.x-2, b.y, 4, 15); 
+                if(b.y<0) bullets.splice(i,1); 
+            });
+            
+            if(!isBossTime) {
+                enemies.forEach((e, i) => {
+                    e.y += e.s; 
+                    ctx.fillStyle="#ff4757"; ctx.beginPath(); ctx.arc(e.x, e.y, 18, 0, Math.PI*2); ctx.fill();
+                    bullets.forEach((b, bi) => {
+                        if(Math.hypot(e.x-b.x, e.y-b.y) < 22) { 
+                            enemies.splice(i,1); bullets.splice(bi,1); 
+                            kills++; currentMatchMoney+=10; 
+                            if(kills>=50) spawnBoss(); 
+                        }
+                    });
+                    if(Math.hypot(e.x-p.x, e.y-p.y) < 40) hit();
+                });
+            } else {
+                boss.x += boss.vx; if(boss.x > canvas.width-boss.r || boss.x < boss.r) boss.vx *= -1;
+                ctx.fillStyle="#8e44ad"; ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.r, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle="white"; ctx.font="bold 16px Arial"; ctx.fillText(Math.floor(boss.hp), boss.x-15, boss.y+5);
+                bullets.forEach((b, bi) => { 
+                    if(Math.hypot(boss.x-b.x, boss.y-b.y) < boss.r) { 
+                        boss.hp -= 20; bullets.splice(bi,1); 
+                        currentMatchMoney+=5; 
+                        if(boss.hp<=0) end(true); 
+                    } 
+                });
+                if(Math.random() > (0.94 - (fireRateLevel*0.005))) enemies.push({x: boss.x, y: boss.y, s: 5.5 * (1 + fireRateLevel*0.05)});
+            }
+            if(hasShield) { 
+                ctx.strokeStyle="#00fbff"; ctx.lineWidth=3; ctx.beginPath(); 
+                ctx.arc(p.x, p.y, 38, 0, Math.PI*2); ctx.stroke(); 
+            }
+            drawP();
+            document.getElementById('currentEarn').innerText = currentMatchMoney;
+            requestAnimationFrame(loop);
+        }
+
+        function spawnBoss() { 
+            isBossTime = true; 
+            boss = { 
+                x: canvas.width/2, y: 100, r: 68, 
+                hp: 450 + (fireRateLevel*50), 
+                vx: 5 * (1 + fireRateLevel*0.05) 
+            }; 
+        }
+
+        function drawP() {
+            ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+            if(playerColor === "rainbow") {
+                rainbowOffset += 2; let g = ctx.createLinearGradient(p.x-25, p.y-25, p.x+25, p.y+25);
+                g.addColorStop(0,"red"); g.addColorStop(0.5,"yellow"); g.addColorStop(1,"blue");
+                ctx.fillStyle = g; ctx.fill(); ctx.clip(); ctx.strokeStyle="white";
+                for(let i=-50; i<50; i+=10) { ctx.beginPath(); ctx.moveTo(p.x+i+(rainbowOffset%10), p.y-25); ctx.lineTo(p.x+i-10+(rainbowOffset%10), p.y+25); ctx.stroke(); }
+            } else if(playerColor === "neon") { 
+                ctx.fillStyle="#00fbff"; ctx.shadowBlur=15; ctx.shadowColor="#00fbff"; ctx.fill(); 
+            } else if(playerColor === "gold") { 
+                ctx.fillStyle="#ffd700"; ctx.fill(); ctx.strokeStyle="#fff"; ctx.stroke(); 
+            } else if(playerColor === "lava") { 
+                ctx.fillStyle="#ff4500"; ctx.fill(); ctx.strokeStyle="#000"; ctx.stroke(); 
+            } else if(playerColor === "dark") { 
+                ctx.fillStyle="#222"; ctx.fill(); ctx.strokeStyle="#555"; ctx.stroke(); 
+            } else { 
+                ctx.fillStyle = playerColor; ctx.fill(); 
+            }
+            ctx.restore();
+        }
+
+        function hit() { 
+            if(hasShield) { 
+                hasShield = false; enemies = []; 
+                document.getElementById('buyS').innerText = "50 🪙 AL"; 
+            } else end(false); 
+        }
+
+        function end(win) { 
+            gameActive = false; clearInterval(shootTimer); clearInterval(spawnTimer); 
+            document.getElementById('overlay').style.display='flex'; 
+            let b = win?500:0; totalMoney += (currentMatchMoney+b); 
+            save(); 
+            document.getElementById('statusText').innerText = win?"ZAFER!":"KAYBETTİN!"; 
+            document.getElementById('rewardText').innerText = "+"+(currentMatchMoney+b)+" 🪙"; 
+        }
+
+        function backToMenu() { 
+            document.getElementById('game').style.display='none'; 
+            document.getElementById('menu').style.display='block'; 
+            document.getElementById('overlay').style.display='none'; 
+        }
+
+        canvas.addEventListener('touchmove', (e) => {
+            if(!gameActive) return;
+            const t = e.touches[0]; const r = canvas.getBoundingClientRect();
+            p.x = Math.max(p.r, Math.min(canvas.width - p.r, t.clientX - r.left));
+            p.y = Math.max(p.r, Math.min(canvas.height - p.r, t.clientY - r.top));
+            e.preventDefault();
+        }, { passive: false });
+    </script>
+</body>
+</html>
